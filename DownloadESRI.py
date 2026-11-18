@@ -10,7 +10,7 @@ from retry import retry
 
 OUTPUT_DIR = "satellite_tiles"
 ZOOM = 14
-# Совпадает с маленьким范围 из твоего DownloadSputnicImages.py
+# Совпадает с маленьким из твоего DownloadSputnicImages.py
 LAT_MIN, LAT_MAX = 55.75, 55.78
 LON_MIN, LON_MAX = 37.55, 37.60
 
