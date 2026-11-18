@@ -80,7 +80,6 @@ def main():
         "total": 0,
         "black_edges": 0,
         "color_anomaly": 0,
-        "oblique_skip": 0,
         "fixed": 0,
         "skipped_no_donor": 0,
     }
@@ -111,11 +110,6 @@ def main():
 
             key = (source_name, x, y_file.rsplit(".", 1)[0])
             info = scores.get(key, {})
-
-            if info.get("oblique_suspect"):
-                stats["oblique_skip"] += 1
-                print(f"[SKIP oblique] {x}/{y_file}")
-                continue
 
             has_black = info.get("has_black") or detect_black_edges(img_source)
             has_anomaly = detect_color_anomaly(img_source)

@@ -1,8 +1,8 @@
 OUTPUT_DIR = "satellite_tiles"
 ZOOM = 14
 
-LAT_MIN, LAT_MAX = 55.74, 55.84
-LON_MIN, LON_MAX = 49.05, 49.20
+LAT_MIN, LAT_MAX = 55.92, 55.95
+LON_MIN, LON_MAX = 37.35, 37.40
 
 SEASON = "summer"
 

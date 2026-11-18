@@ -28,21 +28,6 @@ def classify_tile(path):
     r = img[:, :, 2].astype(np.float32)
     green_idx = float(((g - r) / (g + r + 1)).mean())
 
-    lines = cv2.HoughLinesP(
-        edges_canny, 1, np.pi / 180, threshold=50,
-        minLineLength=40, maxLineGap=5
-    )
-    oblique = False
-    if lines is not None:
-        angles = []
-        for l in lines:
-            x1, y1, x2, y2 = l[0]
-            a = abs(np.degrees(np.arctan2(y2 - y1, x2 - x1))) % 180
-            angles.append(min(a, 180 - a))
-        if angles:
-            med = float(np.median(angles))
-            oblique = bool(med > 25)
-
     score = 1.0
     if has_black:
         score -= 0.4
@@ -52,8 +37,6 @@ def classify_tile(path):
         score -= 0.1
     if green_idx < 0.0:
         score -= 0.1
-    if oblique:
-        score -= 0.2
     score = max(0.0, min(1.0, score))
 
     return {
@@ -63,7 +46,7 @@ def classify_tile(path):
         "contrast": std,
         "edge_density": edge_density,
         "green_idx": green_idx,
-        "oblique_suspect": oblique,
+        "oblique_suspect": False,
         "score": round(score, 3),
     }
 
