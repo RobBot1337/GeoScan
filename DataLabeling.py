@@ -1,18 +1,21 @@
 import os
+import math
 import cv2
 import numpy as np
 import pandas as pd
 from PIL import Image
 from Config import OUTPUT_DIR, ZOOM
+from scipy.stats import rankdata
 import omnicloudmask
-import math
+
+DATA_DIR = "Data"
 
 
 def detect_black_edges(tile_img, threshold=10, edge_width=5, dark_ratio_thresh=0.15):
     arr = np.array(tile_img)
     h, w = arr.shape[:2]
     ew = min(edge_width, h // 2, w // 2)
-    edges = [arr[:ew, :, :], arr[-ew:, :, :], arr[:, :ew, :], arr[:, -ew:, :]]
+    edges = [arr[:ew, :, :], arr[-ew:, :, :], arr[:, :ew], arr[:, -ew:]]
     total_dark = 0
     total_pixels = 0
     for e in edges:
@@ -38,7 +41,6 @@ def compute_cv_metrics(path):
     if img is None:
         return None
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32)
-    h, w = gray.shape
     ew = 5
     edges = [gray[:ew], gray[-ew:], gray[:, :ew], gray[:, -ew:]]
     dark_ratio = float(np.mean([np.mean(e < 10) for e in edges]))
@@ -62,7 +64,9 @@ def compute_cv_metrics(path):
 def get_cloud_ratio(image_path):
     try:
         img = np.array(Image.open(image_path).convert("RGB"))
-        mask = omnicloudmask.predict_from_array(img)
+        img_chw = np.transpose(img, (2, 0, 1)).astype(np.float32)
+        img_chw[2, :, :] = 0.0
+        mask = omnicloudmask.predict_from_array(img_chw)
         cloud_pixels = np.sum(mask == 2)
         shadow_pixels = np.sum(mask == 3)
         total = mask.size
@@ -127,41 +131,34 @@ def collect_all_metrics(sources=None, zoom=None, output_csv="tile_training_data.
                     print(f"  {len(rows)} тайлов...")
 
     df = pd.DataFrame(rows)
-    df.to_csv(output_csv, index=False)
-    print(f"\nГотово: {output_csv}, тайлов: {len(df)}")
+    output_path = os.path.join(DATA_DIR, output_csv)
+    df.to_csv(output_path, index=False)
+    print(f"\nГотово: {output_path}, тайлов: {len(df)}")
     return df
 
 
 def add_target_score(df):
-    sharp_norm = np.clip(df["sharpness"] / 100.0, 0, 1)
-    contrast_norm = np.clip(df["contrast"] / 60.0, 0, 1)
-    edge_norm = np.clip(df["edge_density"] / 0.2, 0, 1)
-
-    score = (
-        1.0
-        - df["black_ratio"] * 3.0
-        - df["cloud_ratio"] * 2.0
-        - df["has_anomaly"].astype(float) * 0.5
-        - (df["blue_mean"] > 220).astype(float) * 0.3
-        + sharp_norm * 0.3
-        + contrast_norm * 0.1
-        + edge_norm * 0.1
-        - (df["green_idx"] < 0).astype(float) * 0.1
+    raw_score = (
+            1.0
+            - df["black_ratio"] * 5.0
+            - df["cloud_ratio"] * 3.0
+            - df["has_anomaly"].astype(float) * 0.5
+            - (df["blue_mean"] > 220).astype(float) * 0.3
+            - np.clip((50 - df["sharpness"]) / 50, 0, 1) * 0.2
+            - np.clip((0.02 - df["edge_density"]) / 0.02, 0, 1) * 0.1
     )
-    df["target_score"] = np.clip(score, 0, 1).round(4)
+    ranks = rankdata(raw_score, method="average")
+    df["target_score"] = ((ranks - 1) / (len(ranks) - 1)).round(4)
     return df
 
 
-
-
-
 def split_dataset(csv_path="tile_training_data.csv"):
-    df = pd.read_csv(csv_path)
+    input_path = os.path.join(DATA_DIR, csv_path)
+    df = pd.read_csv(input_path)
     total = len(df)
 
     n_val = math.floor(total * 0.15)
     n_test = math.floor(total * 0.15)
-
     n_train = total - n_val - n_test
 
     df_shuffled = df.sample(frac=1, random_state=42).reset_index(drop=True)
@@ -170,15 +167,19 @@ def split_dataset(csv_path="tile_training_data.csv"):
     val_df = df_shuffled.iloc[n_train: n_train + n_val]
     test_df = df_shuffled.iloc[n_train + n_val:]
 
-    train_df.to_csv("train_data.csv", index=False)
-    val_df.to_csv("val_data.csv", index=False)
-    test_df.to_csv("test_data.csv", index=False)
+    train_path = os.path.join(DATA_DIR, "train_data.csv")
+    val_path = os.path.join(DATA_DIR, "val_data.csv")
+    test_path = os.path.join(DATA_DIR, "test_data.csv")
+
+    train_df.to_csv(train_path, index=False)
+    val_df.to_csv(val_path, index=False)
+    test_df.to_csv(test_path, index=False)
 
     print("\n===== Разбиение датасета =====")
     print(f"Всего тайлов:     {total}")
-    print(f"Train (~70% + остаток): {len(train_df):5d}  -> train_data.csv")
-    print(f"Validation (15%):       {len(val_df):5d}  -> val_data.csv")
-    print(f"Test (15%):             {len(test_df):5d}  -> test_data.csv")
+    print(f"Train (~70%):     {len(train_df):5d}  -> {train_path}")
+    print(f"Validation (15%): {len(val_df):5d}  -> {val_path}")
+    print(f"Test (15%):       {len(test_df):5d}  -> {test_path}")
 
     print("\ntarget_score (train):")
     print(train_df["target_score"].describe())
@@ -189,7 +190,11 @@ def split_dataset(csv_path="tile_training_data.csv"):
 
 
 if __name__ == "__main__":
+    os.makedirs(DATA_DIR, exist_ok=True)
     df = collect_all_metrics()
     df = add_target_score(df)
-    df.to_csv("tile_training_data.csv", index=False)
+
+    tile_csv_path = os.path.join(DATA_DIR, "tile_training_data.csv")
+    df.to_csv(tile_csv_path, index=False)
+
     split_dataset()

@@ -1,4 +1,4 @@
-OUTPUT_DIR = "satellite_tiles"
+OUTPUT_DIR = "satellite_files"
 ZOOM = 14
 
 LAT_MIN, LAT_MAX = 55.60, 55.86

@@ -8,7 +8,7 @@ from rasterio.transform import from_origin
 from PIL import Image
 from retry import retry
 
-OUTPUT_DIR = "satellite_tiles"
+OUTPUT_DIR = "satellite_files"
 ZOOM = 14
 # Совпадает с маленьким из твоего DownloadSputnicImages.py
 LAT_MIN, LAT_MAX = 55.75, 55.78

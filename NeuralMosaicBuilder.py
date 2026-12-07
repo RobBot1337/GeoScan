@@ -12,8 +12,7 @@ from Config import OUTPUT_DIR, ZOOM, LAT_MIN, LAT_MAX, LON_MIN, LON_MAX, SOURCE_
 
 MODEL_PATH = "best_model.pth"
 TILE_SIZE = 256
-OUTPUT_MOSAIC = "final_mosaic_blended.jpg"
-BLEND_OVERLAP = 32
+OUTPUT_MOSAIC = "final_mosaic_blended.png"
 
 transform = transforms.Compose([
     transforms.Resize((224, 224)),
@@ -72,7 +71,7 @@ def main():
         model.load_state_dict(torch.load(MODEL_PATH, map_location=device))
         print("Модель успешно загружена.")
     else:
-        print(f"ВНИМАНИЕ: Файл {MODEL_PATH} не найден! Будут случайные веса. Сначала обучи модель.")
+        print(f"ВНИМАНИЕ: Файл {MODEL_PATH} не найден! Будут случайные веса.")
     model.eval()
 
     tile_list = get_tile_range(LAT_MIN, LAT_MAX, LON_MIN, LON_MAX, ZOOM)
@@ -88,7 +87,7 @@ def main():
     print(f"Найдено тайлов для оценки: {len(df)}")
 
     if df.empty:
-        print("Нет файлов для обработки. Проверь пути OUTPUT_DIR.")
+        print("Нет файлов для обработки.")
         return
 
     dataset = InferenceDataset(df["path"].tolist(), transform=transform)
@@ -101,33 +100,27 @@ def main():
             outputs = model(imgs)
             scores = torch.clamp(outputs, 0.0, 1.0).cpu().numpy().flatten()
             all_scores.extend(scores)
-            if i % 10 == 0:
-                print(f"  Оценено {i * 64} тайлов...")
 
     df["score"] = all_scores
 
-    df_best = df.sort_values("score", ascending=False).drop_duplicates(subset=["x", "y"], keep="first")
-    print(f"\nВыбрано уникальных лучших тайлов: {len(df_best)}")
-
-    xs = sorted(df_best["x"].unique())
-    ys = sorted(df_best["y"].unique())
+    xs = sorted(df["x"].unique())
+    ys = sorted(df["y"].unique())
     width = len(xs) * TILE_SIZE
     height = len(ys) * TILE_SIZE
 
     mosaic = np.zeros((height, width, 3), dtype=np.float32)
     weight_map = np.zeros((height, width), dtype=np.float32)
 
-    tile_weight = np.ones((TILE_SIZE, TILE_SIZE), dtype=np.float32)
-    if BLEND_OVERLAP > 0:
-        for i in range(BLEND_OVERLAP):
-            alpha = i / BLEND_OVERLAP
-            tile_weight[i, :] *= alpha
-            tile_weight[-i - 1, :] *= alpha
-            tile_weight[:, i] *= alpha
-            tile_weight[:, -i - 1] *= alpha
+    tile_weight = np.zeros((TILE_SIZE, TILE_SIZE), dtype=np.float32)
+    for i in range(TILE_SIZE):
+        for j in range(TILE_SIZE):
+            dx = min(i, TILE_SIZE - 1 - i) / (TILE_SIZE // 2)
+            dy = min(j, TILE_SIZE - 1 - j) / (TILE_SIZE // 2)
+            dist = max(dx, dy)
+            tile_weight[i, j] = max(0.0, 1.0 - (dist ** 2))
 
-    print("Сборка мозаики с размытием краев...")
-    for _, row in df_best.iterrows():
+    print("Сборка мозаики...")
+    for _, row in df.iterrows():
         x_idx = xs.index(row["x"])
         y_idx = ys.index(row["y"])
 
@@ -138,10 +131,13 @@ def main():
         if img is None: continue
         img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB).astype(np.float32)
 
-        for c in range(3):
-            mosaic[py:py + TILE_SIZE, px:px + TILE_SIZE, c] += img[:, :, c] * tile_weight
+        score_weight = max(row["score"], 0.05)
+        current_weight = tile_weight * score_weight
 
-        weight_map[py:py + TILE_SIZE, px:px + TILE_SIZE] += tile_weight
+        for c in range(3):
+            mosaic[py:py + TILE_SIZE, px:px + TILE_SIZE, c] += img[:, :, c] * current_weight
+
+        weight_map[py:py + TILE_SIZE, px:px + TILE_SIZE] += current_weight
 
     weight_map[weight_map == 0] = 1.0
     for c in range(3):

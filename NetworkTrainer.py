@@ -1,6 +1,5 @@
 import os
 import pandas as pd
-import numpy as np
 from PIL import Image
 from scipy.stats import spearmanr, pearsonr
 from sklearn.metrics import mean_squared_error
@@ -11,14 +10,14 @@ import torch.optim as optim
 from torch.utils.data import Dataset, DataLoader
 from torchvision import transforms, models
 
-TRAIN_CSV = "train_data.csv"
-VAL_CSV = "val_data.csv"
-TEST_CSV = "test_data.csv"
+TRAIN_CSV = "Data/train_data.csv"
+VAL_CSV = "Data/val_data.csv"
+TEST_CSV = "Data/test_data.csv"
 MODEL_SAVE_PATH = "best_model.pth"
 
 NUM_EPOCHS = 15
 BATCH_SIZE = 32
-LEARNING_RATE = 1e-4
+LEARNING_RATE = 1e-5
 NUM_WORKERS = 2
 
 
@@ -116,7 +115,15 @@ def train_model():
     train_loader = DataLoader(train_dataset, batch_size=BATCH_SIZE, shuffle=True, num_workers=NUM_WORKERS)
     val_loader = DataLoader(val_dataset, batch_size=BATCH_SIZE, shuffle=False, num_workers=NUM_WORKERS)
 
-    model = get_model().to(device)
+    model = get_model()
+
+    if os.path.exists(MODEL_SAVE_PATH):
+        print(f"Загружаем существующие веса из {MODEL_SAVE_PATH} для дообучения...")
+        model.load_state_dict(torch.load(MODEL_SAVE_PATH, map_location=device))
+    else:
+        print("Старых весов не найдено. Начинаем обучение с нуля.")
+
+    model = model.to(device)
     criterion = nn.MSELoss()
     optimizer = optim.Adam(model.parameters(), lr=LEARNING_RATE)
 
