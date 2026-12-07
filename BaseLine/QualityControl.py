@@ -2,7 +2,7 @@ import os
 import numpy as np
 from PIL import Image, ImageFilter
 from Config import OUTPUT_DIR, ZOOM
-from TileClassifier import load_scores
+from BaseLine.TileClassifier import load_scores
 
 
 def detect_black_edges(tile_img, threshold=10, edge_width=5, dark_ratio_thresh=0.15):

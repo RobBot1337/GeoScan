@@ -1,8 +1,8 @@
 OUTPUT_DIR = "satellite_files"
 ZOOM = 14
 
-LAT_MIN, LAT_MAX = 55.60, 55.86
-LON_MIN, LON_MAX = 37.30, 38.05
+LAT_MIN, LAT_MAX = 59.90, 59.98
+LON_MIN, LON_MAX = 30.20, 30.45
 
 SEASON = "summer"
 

@@ -3,6 +3,8 @@ import numpy as np
 import cv2
 from Config import OUTPUT_DIR, ZOOM
 
+CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+
 
 def classify_tile(path):
     img = cv2.imread(path)
@@ -54,7 +56,7 @@ def classify_tile(path):
 def build_csv(sources=None, zoom=None, out_path=None):
     sources = sources or ["google", "esri", "esri_season"]
     zoom = zoom if zoom is not None else ZOOM
-    out_path = out_path or os.path.join(OUTPUT_DIR, "tile_quality.csv")
+    out_path = out_path or os.path.join(CURRENT_DIR, "tile_quality.csv")
 
     rows = []
     for source in sources:
@@ -92,7 +94,7 @@ def build_csv(sources=None, zoom=None, out_path=None):
 
 
 def load_scores(csv_path=None):
-    csv_path = csv_path or os.path.join(OUTPUT_DIR, "tile_quality.csv")
+    csv_path = csv_path or os.path.join(CURRENT_DIR, "tile_quality.csv")
     if not os.path.exists(csv_path):
         return {}
     out = {}

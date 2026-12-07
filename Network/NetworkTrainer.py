@@ -13,7 +13,7 @@ from torchvision import transforms, models
 TRAIN_CSV = "Data/train_data.csv"
 VAL_CSV = "Data/val_data.csv"
 TEST_CSV = "Data/test_data.csv"
-MODEL_SAVE_PATH = "best_model.pth"
+MODEL_SAVE_PATH = "../best_model.pth"
 
 NUM_EPOCHS = 15
 BATCH_SIZE = 32

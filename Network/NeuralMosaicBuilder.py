@@ -10,7 +10,7 @@ from torchvision import transforms, models
 from torch.utils.data import Dataset, DataLoader
 from Config import OUTPUT_DIR, ZOOM, LAT_MIN, LAT_MAX, LON_MIN, LON_MAX, SOURCE_NAMES
 
-MODEL_PATH = "best_model.pth"
+MODEL_PATH = "../best_model.pth"
 TILE_SIZE = 256
 OUTPUT_MOSAIC = "final_mosaic_blended.png"
 
