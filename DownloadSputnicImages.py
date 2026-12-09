@@ -6,10 +6,9 @@ from retry import retry
 from datetime import datetime
 
 from Config import (
-    OUTPUT_DIR, ZOOM, LAT_MIN, LAT_MAX, LON_MIN, LON_MAX,
+    OUTPUT_DIR, ZOOM,
     SEASON, SEASON_MONTHS,
 )
-
 
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 DELAY = 1.0
@@ -20,20 +19,11 @@ SOURCES = {
 }
 
 WAYBACK_RELEASES = [
-    (56102, "2023-12-07"),
-    (55136, "2023-07-15"),
-    (43072, "2023-01-10"),
-    (46789, "2022-06-30"),
-    (39284, "2022-02-20"),
-    (31876, "2021-06-10"),
-    (26376, "2020-12-20"),
-    (21521, "2020-06-15"),
-    (20337, "2024-09-19"),
-    (56450, "2024-10-10"),
-    (49849, "2024-11-18"),
-    (52930, "2024-05-09"),
-    (12428, "2024-06-06"),
-    (60013, "2024-03-07"),
+    (56102, "2023-12-07"), (55136, "2023-07-15"), (43072, "2023-01-10"),
+    (46789, "2022-06-30"), (39284, "2022-02-20"), (31876, "2021-06-10"),
+    (26376, "2020-12-20"), (21521, "2020-06-15"), (20337, "2024-09-19"),
+    (56450, "2024-10-10"), (49849, "2024-11-18"), (52930, "2024-05-09"),
+    (12428, "2024-06-06"), (60013, "2024-03-07"),
 ]
 
 WAYBACK_TILE_TEMPLATE = (
@@ -41,6 +31,17 @@ WAYBACK_TILE_TEMPLATE = (
     "World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/"
     "{release_num}/{z}/{y}/{x}"
 )
+
+CITIES = {
+    "moscow": {
+        "lat_min": 55.55, "lat_max": 55.85,
+        "lon_min": 37.35, "lon_max": 37.85
+    },
+    "spb": {
+        "lat_min": 59.75, "lat_max": 60.10,
+        "lon_min": 29.90, "lon_max": 30.60
+    }
+}
 
 
 def lat_lon_to_tile(lat, lon, zoom):
@@ -113,14 +114,26 @@ def pick_season_release(season):
 
 
 if __name__ == "__main__":
-    tile_list = get_tile_range(LAT_MIN, LAT_MAX, LON_MIN, LON_MAX, ZOOM)
+    for city_name, city in CITIES.items():
+        print(f"\n=========================================")
+        print(f"НАЧАЛО СКАЧИВАНИЯ: {city_name.upper()}")
+        print(f"=========================================")
 
-    for source_name, template in SOURCES.items():
-        download_all_tiles(source_name, template, tile_list)
+        tile_list = get_tile_range(city["lat_min"], city["lat_max"], city["lon_min"], city["lon_max"], ZOOM)
+        print(f"Всего тайлов на источник: {len(tile_list)}")
 
-    release_num, release_date = pick_season_release(SEASON)
+        for source_name, template in SOURCES.items():
+            print(f"Источник: {source_name}")
+            download_all_tiles(source_name, template, tile_list)
 
-    wayback_name = "esri_season"
-    fmt = {"release_num": release_num}
+        release_num, release_date = pick_season_release(SEASON)
+        print(f"Сезон {SEASON} (релиз {release_date})")
 
-    download_all_tiles(wayback_name, WAYBACK_TILE_TEMPLATE, tile_list, extra_format=fmt)
+        wayback_name = "esri_season"
+        fmt = {"release_num": release_num}
+
+        download_all_tiles(wayback_name, WAYBACK_TILE_TEMPLATE, tile_list, extra_format=fmt)
+
+    print("\n=========================================")
+    print("ВСЕ ГОРОДА УСПЕШНО СКАЧАНЫ!")
+    print("=========================================")

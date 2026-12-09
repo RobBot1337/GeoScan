@@ -4,12 +4,11 @@ import cv2
 import numpy as np
 import pandas as pd
 from PIL import Image
-from Config import OUTPUT_DIR, ZOOM
+from Config import OUTPUT_DIR, ZOOM, BASE_DIR
 from scipy.stats import rankdata
 import omnicloudmask
 
-DATA_DIR = "Data"
-
+DATA_DIR = os.path.join(BASE_DIR, "Data")
 
 def detect_black_edges(tile_img, threshold=10, edge_width=5, dark_ratio_thresh=0.15):
     arr = np.array(tile_img)
@@ -138,6 +137,8 @@ def collect_all_metrics(sources=None, zoom=None, output_csv="tile_training_data.
 
 
 def add_target_score(df):
+    micro_bonus = (df["sharpness"] / 1000.0) + (df["contrast"] / 1000.0)
+
     raw_score = (
             1.0
             - df["black_ratio"] * 5.0
@@ -146,6 +147,7 @@ def add_target_score(df):
             - (df["blue_mean"] > 220).astype(float) * 0.3
             - np.clip((50 - df["sharpness"]) / 50, 0, 1) * 0.2
             - np.clip((0.02 - df["edge_density"]) / 0.02, 0, 1) * 0.1
+            + micro_bonus
     )
     ranks = rankdata(raw_score, method="average")
     df["target_score"] = ((ranks - 1) / (len(ranks) - 1)).round(4)

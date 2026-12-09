@@ -1,6 +1,9 @@
-OUTPUT_DIR = "satellite_files"
-ZOOM = 14
+import os
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+OUTPUT_DIR = os.path.join(BASE_DIR, "SatelliteFiles")
+
+ZOOM = 14
 LAT_MIN, LAT_MAX = 59.90, 59.98
 LON_MIN, LON_MAX = 30.20, 30.45
 

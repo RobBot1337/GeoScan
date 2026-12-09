@@ -10,9 +10,9 @@ import torch.optim as optim
 from torch.utils.data import Dataset, DataLoader
 from torchvision import transforms, models
 
-TRAIN_CSV = "Data/train_data.csv"
-VAL_CSV = "Data/val_data.csv"
-TEST_CSV = "Data/test_data.csv"
+TRAIN_CSV = "../Data/train_data.csv"
+VAL_CSV = "../Data/val_data.csv"
+TEST_CSV = "../Data/test_data.csv"
 MODEL_SAVE_PATH = "../best_model.pth"
 
 NUM_EPOCHS = 15

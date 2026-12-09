@@ -13,7 +13,7 @@
 !/Baseline/*.py
 !/Data/*.py
 
-satellite_files/
+SatelliteFiles/
 *.pth
 *.csv
 __pycache__/
