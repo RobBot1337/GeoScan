@@ -33,13 +33,17 @@ WAYBACK_TILE_TEMPLATE = (
 )
 
 CITIES = {
-    "moscow": {
-        "lat_min": 55.55, "lat_max": 55.85,
-        "lon_min": 37.35, "lon_max": 37.85
-    },
-    "spb": {
-        "lat_min": 59.75, "lat_max": 60.10,
-        "lon_min": 29.90, "lon_max": 30.60
+    # "moscow": {
+    #     "lat_min": 55.55, "lat_max": 55.85,
+    #     "lon_min": 37.35, "lon_max": 37.85
+    # },
+    # "spb": {
+    #     "lat_min": 59.75, "lat_max": 60.10,
+    #     "lon_min": 29.90, "lon_max": 30.60
+    # },
+    "dolgoprudny": {
+        "lat_min": 55.91, "lat_max": 55.97,
+        "lon_min": 37.47, "lon_max": 37.55
     }
 }
 

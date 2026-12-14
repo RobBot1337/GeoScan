@@ -2,7 +2,6 @@ import os
 import math
 import numpy as np
 import cv2
-from PIL import Image
 from Config import OUTPUT_DIR, ZOOM, LAT_MIN, LAT_MAX, LON_MIN, LON_MAX, SOURCE_NAMES
 from TileClassifier import load_scores
 

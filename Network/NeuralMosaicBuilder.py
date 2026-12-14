@@ -12,7 +12,7 @@ from Config import OUTPUT_DIR, ZOOM, LAT_MIN, LAT_MAX, LON_MIN, LON_MAX, SOURCE_
 
 MODEL_PATH = "../best_model.pth"
 TILE_SIZE = 256
-OUTPUT_MOSAIC = "final_mosaic_blended.png"
+OUTPUT_MOSAIC = "../final_mosaic_blended.png"
 
 transform = transforms.Compose([
     transforms.Resize((224, 224)),
